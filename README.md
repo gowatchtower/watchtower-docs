@@ -57,8 +57,10 @@ Pushing a tag builds it as its own version, and as `latest` when it is the newes
 The workflow uses two composite actions in `.github/actions/`.
 `build-versioned-docs` builds one version into a worktree of the site branch, and `publish-versioned-docs` commits and pushes it.
 
-The site's root holds only the files in `site-root/`: a page that redirects to `latest/`, and a 404 page that sends the unversioned URLs of the older docs to the same page in `latest/`.
-Each publish replaces the root with them.
+The site's root holds only the files in `site-root/`.
+Its `index.html` redirects to `latest/`.
+Its `404.html` answers every missing path, including those inside a version, and sends the unversioned URLs of the older docs to the same page in `latest/`.
+Each publish replaces the root with these files and removes the versions' own 404 pages.
 
 ## Cloudflare Pages
 

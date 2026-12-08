@@ -16,7 +16,7 @@
 # With --root, the files of that directory become the site's only files
 # outside versions.json and the version directories, such as a landing page
 # and a 404 page. Files left at the site's root by earlier publishes are
-# removed.
+# removed. A 404.html among them replaces the 404.html of every version.
 #
 # Usage:
 #   build.sh --version VERSION --base-url URL --branch BRANCH [--root DIR]
@@ -246,14 +246,26 @@ check_root() {
 
 # Replaces everything at the root of the site worktree $2 that the version
 # layout doesn't own with the files of the root directory $1.
+#
+# A 404.html in the root directory answers for the whole site, so the
+# 404.html of every version directory is removed. Hosts such as Cloudflare
+# Pages serve the 404.html closest to a missing path, and a version's own
+# page would otherwise win inside that version.
 place_root() {
     local -r root="$1" site="$2"
-    local path
+    local path version dir
 
     while IFS= read -r -d '' path; do
         owned_by_layout "${path##*/}" || rm -rf "$path"
     done < <(find "$site" -mindepth 1 -maxdepth 1 -print0)
     cp -R "$root/." "$site/"
+
+    [ -f "$root/404.html" ] || return 0
+    for version in "${versions[@]}"; do
+        for dir in "$version" ${aliases[$version]}; do
+            rm -f "${site:?}/$dir/404.html"
+        done
+    done
 }
 
 main() {
