@@ -166,6 +166,7 @@ This includes containers Watchtower would otherwise leave alone:
 - A monitor-only container.
 - A container excluded from monitoring, such as one without the enable label or in another instance's scope.
 - A container skipped because of a circular dependency or a dependency on itself.
+- A container that Compose created during a Git-monitored apply earlier in the same session, which Docker records as joining the container before Watchtower recreated it.
 
 Any other monitored container that joins the network is restarted as a dependent of the container it joins instead (see [Restarting Dependent Containers](#restarting-dependent-containers)), so its lifecycle hooks run and the remove-volumes configuration option applies to it.
 
@@ -174,8 +175,6 @@ Watchtower never recreates these containers this way:
 - Its own containers and the containers that join a Watchtower container's network. Its self-update replaces its container only after the running instance hands over, which is too late to recreate them against the new container.
 - A run of a Docker Engine job (see [Compose Jobs](../compose-jobs/)).
 - A container built from Git in the same session while the no-restart configuration option is set, which keeps running as it is with the removed container's network.
-
-When Compose recreates a joining container during a Git-monitored apply in the same session as Watchtower recreates the container it joins, the new container still refers to the removed one.
 
 #### How a Recreated Container Is Handled
 
@@ -190,6 +189,8 @@ When Compose recreates a joining container during a Git-monitored apply in the s
 
 A recreated container follows the container whose network it joins, along with any container Watchtower recreates that its links or volumes-from name, since Docker resolves those when it creates the container.
 A monitored container also follows the containers it depends on.
+A monitored container that joins the network of a container Watchtower recreates moves directly behind it as well, unless it waits for another container.
+Watchtower's own container stays last, since its self-update hands over to a new process.
 
 #### Replacing the Shared Container
 
@@ -202,15 +203,16 @@ Watchtower replaces the shared container before it removes the containers that j
 5. It removes the containers that join the shared container, then the shared container itself. These removals run to their end even when the update is canceled, since Docker finishes a stop it has begun.
 6. It recreates the removed containers against the replacement.
 
-Without rolling restarts, the shared container is not replaced early when its own network mode, links or volumes-from name another container Watchtower recreates.
+The shared container is not replaced early when its own network mode, links or volumes-from name another container Watchtower recreates at the same time.
 In that case the joining containers are removed first and the replacement is created only after that other container's.
 
-With rolling restarts, a monitored container that joins the shared container is stopped only in its own turn, after the shared container is replaced.
-It has no network until then. On Podman the shared container cannot be removed while it runs, so its replacement is undone.
+With rolling restarts, a monitored container that joins the shared container stops before the shared container is removed, together with any containers placed between the two.
+Watchtower recreates them in order before it moves on to the next container, so the joining container never runs on a removed network.
 
 #### Failures
 
 If the replacement cannot be created before the joining containers are removed, the shared container takes its name back and those containers are left untouched.
+The containers already stopped in step 1 are recreated against it.
 When the replacement is created only after they were removed, a failed create leaves the shared container and the joining containers removed. Watchtower reports each of them.
 
 A container stopped in step 1 that joins the network of another container in the group and cannot be stopped, such as one whose pre-update command skips it, keeps the shared container in place.
