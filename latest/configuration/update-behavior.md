@@ -4,6 +4,66 @@ The default staleness signal is a registry digest change.
 [Git monitoring](../git-monitoring/) is an alternate signal that still ends in this same container update process (or Compose apply for a local path context).
 See [Advanced Features → Git Monitoring](../../advanced-features/git-monitoring/#interaction-with-other-update-options).
 
+## Replacements
+
+Watchtower keeps the old container until its replacement has started. It replaces each container in these steps:
+
+1. Watchtower creates the replacement while the old container still runs.
+2. Watchtower stops the old container and renames it aside.
+3. The replacement takes the container's name. Watchtower starts it when the old container was running, unless you set the no-restart configuration option. The revive-stopped configuration option also starts the replacement of a stopped container that has an update of its own. Watchtower leaves a stopped container stopped when it recreates that container because another container changed.
+4. Watchtower removes the old container once every replacement has taken over, including one it leaves stopped. With [rolling restarts](#rolling-restart), it removes the old containers after their replacements' health waits.
+
+A replacement that refers to another container recreated in the same update, through its network, a link or volumes-from, waits for that container's replacement. Watchtower creates it at step 3 instead of step 1.
+
+### Temporary Names
+
+During an update, the containers involved have these names. `NAME` is the container's name and `ID` is the old container's short ID.
+
+| Name                       | Container                                                 |
+| -------------------------- | --------------------------------------------------------- |
+| `NAME-replacement-ID`      | The replacement, until the old container steps aside      |
+| `NAME-replaced-ID`         | The old container, which was running before the update    |
+| `NAME-replaced-stopped-ID` | The old container, which wasn't running before the update |
+
+Watchtower doesn't update a container while it has a temporary name.
+
+### Failed Replacements
+
+When Watchtower can't create or start a replacement, it removes the replacement and gives the old container its name back. An old container that ran before the update then starts again. When the replacement fails before the old container stops, the old container never stops. When the replacement of a container that joins another container's network or has a legacy link to it fails after the other container's replacement has taken over, the old container can't run again. Docker binds it to the other container's old copy, which Watchtower removes. Watchtower instead recreates it from the image it already ran so it uses the other container's replacement. The recreated container keeps its anonymous volumes and its running state, and Watchtower reports the failed update.
+
+### Containers Removed on Stop
+
+Docker deletes a running container with the `AutoRemove` option (`docker run --rm`) when it stops, so Watchtower can't restore it after a failed replacement. Watchtower also handles these containers differently in the following ways:
+
+- Watchtower skips such a container if Docker deleted it before the stop, as after a one-off job ends.
+- When its stop fails while Docker may still be removing it, Watchtower keeps the replacement under `NAME-replacement-ID` and reports the failure.
+- Watchtower removes the stopped containers that join such a container before it stops. They can't run without it, and Podman refuses to delete it while they exist. Their replacements come from the configuration Watchtower read when the update began. If Watchtower stops before it creates them, recreate those containers yourself.
+
+### Interrupted Updates
+
+If Watchtower stops during an update, containers can keep a temporary name. The next session finishes or undoes the update, and each later session retries what it leaves. The next session never removes a running container. A later session handles a container that starts while the next session works on it.
+
+For an old container under `NAME-replaced-ID` or `NAME-replaced-stopped-ID`, the next session checks which container has `NAME`:
+
+| Container with `NAME`                                                   | What the next session does                                                                                                                                                                                                                                                                             |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| None                                                                    | Gives the old container its name back. An old container under `NAME-replaced-ID` starts first and keeps its temporary name when it can't start. One under `NAME-replaced-stopped-ID` stays stopped.                                                                                                    |
+| A container Docker is removing                                          | Handles the old container as when no container has `NAME`. When Docker hasn't finished the removal, the old container keeps its temporary name until a later session.                                                                                                                                  |
+| A container Docker failed to remove                                     | Handles the old container as when no container has `NAME`, but it keeps its temporary name. Docker doesn't retry the removal. Until you remove that container, each session warns that it couldn't start the old container when the start fails. Otherwise it warns that it couldn't restore the name. |
+| A container that never started, which the update meant to start         | Removes that container, then handles the old container as when no container has `NAME`.                                                                                                                                                                                                                |
+| A container that never started, which the update meant to leave stopped | Removes the old container, since that container took over as its replacement.                                                                                                                                                                                                                          |
+| A container that has started                                            | Removes the old container once it's stopped.                                                                                                                                                                                                                                                           |
+| A container in another Watchtower instance's scope                      | Leaves both containers alone.                                                                                                                                                                                                                                                                          |
+
+The update leaves a replacement stopped in these cases:
+
+- You set the no-restart configuration option.
+- The old container is under `NAME-replaced-stopped-ID`, and you didn't set the revive-stopped configuration option.
+
+The next session reads both options from its own configuration, not from the interrupted update. Turning on the no-restart configuration option before that session makes a replacement that never started take over without starting.
+
+For a replacement under `NAME-replacement-ID` that never started, the next session removes it while its old container exists. When the old container no longer exists or Docker is removing it, the session keeps the replacement as the last copy of its configuration. To restore the container, rename the replacement to `NAME` and start it.
+
 ## Disable Container Restart
 
 Stops and removes the old containers and creates new ones with the updated image, but does not start the new containers.
@@ -43,9 +103,9 @@ If a container fails to become healthy within 5 minutes, Watchtower logs a warni
 {{< /callout >}}
 
 {{< callout type="warning" >}}
-**This functionality is currently not supported when used in combination with linked-containers.**
+**Rolling restarts don't support some container dependencies.**
 
-This limitation exists because linked-containers require coordinated updates across dependency chains, which conflicts with the incremental nature of rolling restarts.
+Watchtower exits at startup when a monitored container has a dependency that rolling restarts can't handle. [Linked Containers](../../advanced-features/linked-containers/) lists which dependencies count.
 
 {{< /callout >}}
 
@@ -127,8 +187,13 @@ Environment Variable: WATCHTOWER_REMOVE_VOLUMES
 ```
 
 {{< callout type="info" >}}
+A container that Watchtower recreates without an update, such as a dependent of an updated container, keeps its anonymous volumes.
+This option removes them once Watchtower updates that container, unless another container still uses them.
+
 Containers with the Docker `AutoRemove` option enabled are automatically removed by the Docker daemon after stopping.
-Watchtower skips explicit removal in such cases.
+Watchtower skips explicit removal in such cases and waits for the daemon to finish removing the container, so its name is free for the replacement.
+When the daemon fails to remove it or has not removed it within a minute, Watchtower removes it itself.
+The daemon then removes the anonymous volumes of a running one, even when Watchtower recreates it without an update.
 This does not affect named volumes.
 
 {{< /callout >}}
