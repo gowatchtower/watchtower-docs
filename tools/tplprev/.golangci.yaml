@@ -30,7 +30,9 @@ formatters:
           replacement: any
     gofumpt:
       module-path: github.com/gowatchtower/tplprev
-      extra-rules: true
+      extra:
+        group-params: true
+        clothe-returns: true
     golines:
       max-len: 200
       tab-len: 4
