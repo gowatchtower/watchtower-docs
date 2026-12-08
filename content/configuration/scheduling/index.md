@@ -56,7 +56,10 @@ Environment Variable: WATCHTOWER_RUN_ONCE
 ```
 
 {{< callout type="info" >}}
-Watchtower automatically sets its own restart policy to "no" in run-once mode to prevent unwanted restarts.
+- Watchtower automatically sets its own restart policy to `no` in run-once mode to prevent unwanted restarts.
+- A run-once Watchtower never updates or restarts its own container, even when the session updates a container it depends on.
+- A run-once Watchtower that can identify its own container checks its image and reports a newer one. It doesn't check the images of other Watchtower containers, since they belong to other instances.
+
 {{< /callout >}}
 
 ## Time Zone

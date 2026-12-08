@@ -27,6 +27,8 @@ Environment Variable: WATCHTOWER_REVIVE_STOPPED
 {{< callout type="info" >}}
 Requires the [include-stopped](#include-stopped-containers) configuration option. Without it, Watchtower updates no stopped containers, so this option has no effect. Watchtower logs a warning at startup when it is set alone.
 
+A stopped container whose own image is unchanged stays stopped, even when Watchtower recreates it because a container it depends on was updated.
+
 {{< /callout >}}
 
 ## Include Restarting Containers
@@ -60,7 +62,7 @@ When `--label-enable` is set, only containers with `true` are monitored, ignorin
 {{< /callout >}}
 
 {{< callout type="warning" >}}
-- Dependencies on excluded containers are ignored. See [Dependencies on Unmonitored Containers](../../advanced-features/linked-containers/#dependencies-on-unmonitored-containers).
+- Dependencies on excluded containers are ignored. See [Linked Containers](../../advanced-features/linked-containers/).
 
 {{< /callout >}}
 
@@ -81,7 +83,7 @@ Regex patterns are supported. See [Regex Pattern Matching](../../getting-started
 {{< /callout >}}
 
 {{< callout type="warning" >}}
-- Dependencies on excluded containers are ignored. See [Dependencies on Unmonitored Containers](../../advanced-features/linked-containers/#dependencies-on-unmonitored-containers).
+- Dependencies on excluded containers are ignored. See [Linked Containers](../../advanced-features/linked-containers/).
 
 {{< /callout >}}
 
@@ -111,7 +113,7 @@ A container then matches when its label has any of those values.
 {{< /callout >}}
 
 {{< callout type="warning" >}}
-- Dependencies on excluded containers are ignored. See [Dependencies on Unmonitored Containers](../../advanced-features/linked-containers/#dependencies-on-unmonitored-containers).
+- Dependencies on excluded containers are ignored. See [Linked Containers](../../advanced-features/linked-containers/).
 
 {{< /callout >}}
 
@@ -137,7 +139,7 @@ A label entry with an empty value (`key=`) performs a presence check: the label 
 {{< /callout >}}
 
 {{< callout type="warning" >}}
-- Dependencies on excluded containers are ignored. See [Dependencies on Unmonitored Containers](../../advanced-features/linked-containers/#dependencies-on-unmonitored-containers).
+- Dependencies on excluded containers are ignored. See [Linked Containers](../../advanced-features/linked-containers/).
 
 {{< /callout >}}
 
@@ -161,7 +163,7 @@ for details.
 {{< /callout >}}
 
 {{< callout type="warning" >}}
-- Dependencies on excluded containers are ignored. See [Dependencies on Unmonitored Containers](../../advanced-features/linked-containers/#dependencies-on-unmonitored-containers).
+- Dependencies on excluded containers are ignored. See [Linked Containers](../../advanced-features/linked-containers/).
 
 {{< /callout >}}
 
@@ -185,7 +187,7 @@ for details.
 {{< /callout >}}
 
 {{< callout type="warning" >}}
-- Dependencies on excluded containers are ignored. See [Dependencies on Unmonitored Containers](../../advanced-features/linked-containers/#dependencies-on-unmonitored-containers).
+- Dependencies on excluded containers are ignored. See [Linked Containers](../../advanced-features/linked-containers/).
 
 {{< /callout >}}
 
@@ -213,7 +215,7 @@ See [Running Multiple Instances](../../advanced-features/running-multiple-instan
 {{< /callout >}}
 
 {{< callout type="warning" >}}
-- Dependencies on excluded containers are ignored. See [Dependencies on Unmonitored Containers](../../advanced-features/linked-containers/#dependencies-on-unmonitored-containers).
+- Dependencies on excluded containers are ignored. See [Linked Containers](../../advanced-features/linked-containers/).
 
 {{< /callout >}}
 
@@ -249,7 +251,7 @@ For more information on Watchtower's handling of linked containers, please refer
 {{< /callout >}}
 
 {{< callout type="warning" >}}
-Rolling restarts are not supported when any container has linked dependencies (including Docker Compose `depends_on`, Watchtower `depends-on` labels, Docker links, network mode, or `volumes_from` dependencies).
+Rolling restarts don't support some dependencies between containers, as [Linked Containers](../../advanced-features/linked-containers/) describes.
 When [`rolling-restart`](../../configuration/update-behavior/#rolling-restart) is enabled, the [`use-compose-depends-on`](../../configuration/container-selection/#use-docker-compose-depends-on) configuration option controls whether Docker Compose `depends_on` labels are included in the dependency validation check.
 
 {{< /callout >}}

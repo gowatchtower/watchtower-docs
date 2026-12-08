@@ -54,8 +54,6 @@ var Templates = map[string]string{
     Started new container: {{index $e.Data "container"}} ({{with (index $e.Data "new_id")}}{{.}}{{else}}unknown{{end}})
 {{- else if eq $msg "Stopping linked container" -}}
     Stopped linked container: {{index $e.Data "container"}} ({{with (index $e.Data "id")}}{{.}}{{else}}unknown{{end}})
-{{- else if eq $msg "Started linked container" -}}
-    Started linked container: {{index $e.Data "container"}} ({{with (index $e.Data "new_id")}}{{.}}{{else}}unknown{{end}})
 {{- else if eq $msg "Removing image" -}}
     Cleaned up old image: {{with (index $e.Data "image_name")}}{{.}}{{else}}unknown{{end}} ({{with (index $e.Data "image_id")}}{{.}}{{else}}unknown{{end}})
 {{- else if eq $msg "Failed to list containers for image usage check, skipping removal" -}}
@@ -120,16 +118,24 @@ var Templates = map[string]string{
     Skipped {{with (index $e.Data "container")}}{{.}}{{else}}container{{end}}: invalid git-host
 {{- else if or (eq $msg "Registry rate limit retries exhausted. Container failed for this cycle") (eq $msg "Could not update container") -}}
     Update failed for {{with (index $e.Data "container")}}{{.}}{{else}}container{{end}} ({{with (index $e.Data "image")}}{{.}}{{else}}unknown{{end}}){{with (index $e.Data "error")}}: {{.}}{{end}}
-{{- else if eq $msg "Could not reconnect container to the network of a recreated container" -}}
-    Could not reconnect {{with (index $e.Data "container")}}{{.}}{{else}}container{{end}} to the network of {{with (index $e.Data "network_container")}}{{.}}{{else}}a recreated container{{end}}{{with (index $e.Data "error")}}: {{.}}{{end}}
+{{- else if eq $msg "Could not reconnect container to a recreated container" -}}
+    Could not reconnect {{with (index $e.Data "container")}}{{.}}{{else}}container{{end}} to {{with (index $e.Data "network_container")}}the network of {{.}}{{else}}a recreated container{{end}}{{with (index $e.Data "error")}}: {{.}}{{end}}
 {{- else if eq $msg "Could not inspect a container Compose created. It may lose its network if it joins a recreated container" -}}
     Could not inspect {{with (index $e.Data "container_id")}}container {{.}}{{else}}a container{{end}} that Compose created. It may lose its network if it joins a recreated container{{with (index $e.Data "error")}}: {{.}}{{end}}
+{{- else if eq $msg "Restored container name after an interrupted update" -}}
+    Restored the name of {{with (index $e.Data "container")}}{{.}}{{else}}a container{{end}} after an interrupted update
+{{- else if eq $msg "Could not restore container name after an interrupted update" -}}
+    Could not restore the name of {{with (index $e.Data "container")}}{{.}}{{else}}a container{{end}} after an interrupted update{{with (index $e.Data "error")}}: {{.}}{{end}}
+{{- else if eq $msg "Could not start container after an interrupted update" -}}
+    Could not start {{with (index $e.Data "container")}}{{.}}{{else}}a container{{end}} after an interrupted update{{with (index $e.Data "error")}}: {{.}}{{end}}
 {{- else if eq $msg "Ignoring depends-on entry that names no container" -}}
     Ignored depends-on {{with (index $e.Data "depends_on")}}{{.}}{{else}}entry{{end}} for {{with (index $e.Data "container")}}{{.}}{{else}}container{{end}}: no container has that name
 {{- else if eq $msg "Skipping container update (self-dependency)" -}}
     Skipped {{with (index $e.Data "container")}}{{.}}{{else}}container{{end}}: depends on itself
 {{- else if eq $msg "Skipping container update (circular dependency)" -}}
     Skipped {{with (index $e.Data "container")}}{{.}}{{else}}container{{end}}: circular dependency
+{{- else if eq $msg "Skipping container update (a container that depends on it is not recreated)" -}}
+    Skipped {{with (index $e.Data "container")}}{{.}}{{else}}container{{end}}: {{with (index $e.Data "dependent")}}{{.}}{{else}}a container{{end}} depends on it and is not recreated
 {{- else if eq $msg "Invalid pre-check timeout value, using default" -}}
     Invalid pre-check timeout{{with (index $e.Data "value")}} "{{.}}"{{end}} for {{with (index $e.Data "container")}}{{.}}{{else}}container{{end}}. Using the default of 1 minute
 {{- else if eq $msg "Invalid post-check timeout value, using default" -}}
