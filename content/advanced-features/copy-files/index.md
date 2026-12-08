@@ -107,7 +107,7 @@ When a writable mount sits above the labeled path, Watchtower reads the file out
 Watchtower reads labeled files while the old container is still running and writes them afterwards, so the two moments are never the same instant.
 
 The write lands in the mount rather than in the container's own filesystem, and removing the container does not undo it.
-If the update fails after the file is written, the mount keeps that content even though no container is running.
+If the update fails after Watchtower writes the file, the mount keeps that content. The old container then sees that content too, while it keeps running or after Watchtower restores it. Watchtower can't restore a container that Docker deleted when it stopped.
 Use a [named volume](https://docs.docker.com/engine/storage/volumes/) or a bind mount that you control if another process also writes to the same path, and avoid labeling a file that must never be rewritten.
 
 ### Skipped
@@ -135,9 +135,7 @@ Watchtower copies labeled files in two phases and a failure in either one stops 
 | The file is larger than 1 MiB | The file exceeds the per-file cap. |
 | The archive is unsafe | The archive contains traversal entries, extra members, or special file types. |
 
-**After the container is stopped.** Watchtower writes the files into the replacement container. A failure here discards the replacement, and the container is not recreated for that cycle.
-
-A container whose network other containers join gets its replacement before it is stopped, so its files are written while it still runs (see [Containers Sharing a Recreated Container's Network](../linked-containers/#containers-sharing-a-recreated-containers-network)). A file under a mount then lands in the mount at that point and stays there if the replacement is undone.
+**When Watchtower creates the replacement.** Watchtower writes the files into the replacement container. It creates the replacement before the old container stops, unless the replacement waits for another container's replacement (see [Replacements](../../configuration/update-behavior/#replacements)). A failure here discards the replacement, and the old container keeps running or starts again, so Watchtower doesn't update it that cycle. A running container with the Docker `AutoRemove` option is the exception when its replacement waits for another container's replacement. Docker deletes it when it stops, before Watchtower writes the files, so Watchtower can't start it again.
 
 | Condition | Why |
 | --- | --- |
@@ -160,7 +158,8 @@ A [named volume](https://docs.docker.com/engine/storage/volumes/) is preserved o
 Docker gives each container a fresh anonymous volume for every `VOLUME` an image declares. Watchtower therefore creates a new empty one on each update.
 Only the files named by the copy-file label are written back into it. Everything else under that path is discarded.
 
-A container recreated only because it joins the network of a recreated container keeps its anonymous volumes instead (see [Containers Sharing a Recreated Container's Network](../linked-containers/#containers-sharing-a-recreated-containers-network)).
+A container that Watchtower recreates without an update keeps its anonymous volumes instead, such as a dependent of an updated container (see [Linked Containers](../linked-containers/)).
+One that runs with the Docker `AutoRemove` option does not, since Docker removes those volumes when the container stops.
 
 The [`--remove-volumes`](../../configuration/update-behavior/#remove-anonymous-volumes) flag deletes the previous anonymous volume after an update, which also removes the labeled files it held.
 
