@@ -17,6 +17,7 @@ on:
       - content/**
       - i18n/**
       - layouts/**
+      - site-root/**
       - static/**
       - tools/tplprev/**
       - .github/actions/**
@@ -74,6 +75,7 @@ jobs:
         with:
           version: ${{ env.VERSION }}
           base-url: https://gowatchtower.org
+          root: site-root
 
       - name: Publish Site
         if: >-

@@ -472,3 +472,56 @@ pre.mermaid .node :is(rect, polygon, path, circle, ellipse) {
   color: var(--wt-fg-muted);
   font-size: 0.75rem;
 }
+
+/* 404 page of each version. */
+.wt-not-found {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: calc(100vh - var(--hextra-navbar-height));
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+.wt-not-found-logo {
+  margin-bottom: 1.5rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--wt-border), 0 0 3rem hsl(194deg 45% 50% / 25%);
+}
+
+.wt-not-found-code {
+  color: var(--wt-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.wt-not-found h1 {
+  margin: 0.25rem 0 0.75rem;
+  color: var(--wt-fg);
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.wt-not-found p:not(.wt-not-found-code) {
+  max-width: 28rem;
+  margin-bottom: 1.5rem;
+  color: var(--wt-fg-muted);
+}
+
+.wt-not-found-button {
+  padding: 0.625rem 1.25rem;
+  border: 1px solid var(--wt-border);
+  border-radius: 0.5rem;
+  background: var(--wt-primary);
+  color: var(--wt-fg);
+  font-weight: 600;
+}
+
+.wt-not-found-button:hover,
+.wt-not-found-button:focus-visible {
+  background: var(--wt-accent);
+}

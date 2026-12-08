@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page Not Found | Watchtower Documentation</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/bimi.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/site.css">
+  <script>
+    // Each version directory has its own 404 page, so this page serves paths
+    // outside them, such as the unversioned URLs of the older docs. It sends
+    // them to the same path in the latest version. A path already under
+    // /latest/ stays here, so a missing page can't redirect in a loop.
+    if (!location.pathname.startsWith("/latest/")) {
+      location.replace("/latest" + location.pathname + location.search + location.hash);
+    }
+  </script>
+</head>
+<body>
+  <main>
+    <img class="logo" src="/bimi.svg" alt="Watchtower logo">
+    <p class="code">404</p>
+    <h1>Page not found</h1>
+    <p>This page isn't part of the Watchtower documentation. It may have moved in a newer version.</p>
+    <a class="button" href="/latest/">Go to the latest documentation</a>
+  </main>
+</body>
+</html>

@@ -57,6 +57,9 @@ Pushing a tag builds it as its own version, and as `latest` when it is the newes
 The workflow uses two composite actions in `.github/actions/`.
 `build-versioned-docs` builds one version into a worktree of the site branch, and `publish-versioned-docs` commits and pushes it.
 
+The site's root holds only the files in `site-root/`: a page that redirects to `latest/`, and a 404 page that sends the unversioned URLs of the older docs to the same page in `latest/`.
+Each publish replaces the root with them.
+
 ## Cloudflare Pages
 
 | Setting                | Value      |
@@ -66,6 +69,9 @@ The workflow uses two composite actions in `.github/actions/`.
 | Build output directory | `/`        |
 
 Custom domain: `gowatchtower.org` (configure in Cloudflare Pages → Custom domains).
+
+The zone's Response Header Transform Rules set the security headers, including the Content-Security-Policy.
+Its `script-src` must allow inline scripts, which the pages use, and `'wasm-unsafe-eval'`, which the template preview needs.
 
 ## Content layout
 
