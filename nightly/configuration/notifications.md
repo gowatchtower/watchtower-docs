@@ -111,6 +111,23 @@ Environment Variable: WATCHTOWER_NOTIFICATION_REPORT
              Default: false
 ```
 
+## Notification Report Skip Unchanged
+
+Skips the report of an update session in which no container needs a notification.
+
+```text
+            Argument: --notification-report-skip-unchanged
+Environment Variable: WATCHTOWER_NOTIFICATION_REPORT_SKIP_UNCHANGED
+                Type: Boolean
+             Default: false
+```
+
+{{< callout type="info" >}}
+- Watchtower still sends the report when the session has a container that gets its own notification with [split notifications](../../notifications/general-settings/#split-by-container), such as an updated container or one that waits out its update cooldown.
+- The option needs the [`notification-report`](#notification-report) configuration option and has no effect with the [`notification-split-by-container`](#notification-split-by-container) configuration option.
+
+{{< /callout >}}
+
 ## Notifications Level
 
 The log level used for sending notifications. Possible values: panic, fatal, error, warn, info or debug.
