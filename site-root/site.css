@@ -18,6 +18,11 @@
   box-sizing: border-box;
 }
 
+/* Keeps elements with the hidden attribute hidden, even when a class sets display. */
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   height: 100%;
