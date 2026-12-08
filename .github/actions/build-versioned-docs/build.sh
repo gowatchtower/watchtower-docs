@@ -13,12 +13,18 @@
 # directory, and again into a directory for each alias it holds. Alias URLs
 # then serve full pages rather than redirects.
 #
+# With --root, the files of that directory become the site's only files
+# outside versions.json and the version directories, such as a landing page
+# and a 404 page. Files left at the site's root by earlier publishes are
+# removed.
+#
 # Usage:
-#   build.sh --version VERSION --base-url URL --branch BRANCH
+#   build.sh --version VERSION --base-url URL --branch BRANCH [--root DIR]
 #
 #   --version   Directory and versions.json entry to build, such as nightly or v1.24.0.
 #   --base-url  URL the site branch is served from, such as https://example.org.
 #   --branch    Branch that holds the site. It must already be fetched from origin.
+#   --root      Directory whose files make up the site's root. Optional.
 #
 # Requires git and hugo. The site reads its version from
 # HUGO_PARAMS_VERSIONING_VERSION. The worktree's location is written to
@@ -50,7 +56,7 @@ die() {
 }
 
 usage() {
-    sed -n '/^# Usage:/,/^#   --branch/p' "$0" | sed 's/^# \{0,1\}//' >&2
+    sed -n '/^# Usage:/,/^#   --root/p' "$0" | sed 's/^# \{0,1\}//' >&2
     exit 2
 }
 
@@ -208,14 +214,57 @@ build_version() {
     done
 }
 
+# Succeeds if the version layout owns the name $1 at the site's root. It owns
+# versions.json, the worktree's .git file, and the directories of the listed
+# versions and their aliases.
+owned_by_layout() {
+    local -r name="$1"
+    local version
+
+    case "$name" in
+    versions.json | .git) return 0 ;;
+    esac
+    for version in "${versions[@]}"; do
+        [ "$name" != "$version" ] || return 0
+        [[ " ${aliases[$version]} " != *" $name "* ]] || return 0
+    done
+    return 1
+}
+
+# Stops the build if the root directory $1 is missing or holds a file with a
+# name the version layout owns.
+check_root() {
+    local -r root="$1"
+    local path
+
+    [ -d "$root" ] || die "root directory $root does not exist"
+    while IFS= read -r -d '' path; do
+        ! owned_by_layout "${path##*/}" ||
+            die "$path has the name of a version or of versions.json"
+    done < <(find "$root" -mindepth 1 -maxdepth 1 -print0)
+}
+
+# Replaces everything at the root of the site worktree $2 that the version
+# layout doesn't own with the files of the root directory $1.
+place_root() {
+    local -r root="$1" site="$2"
+    local path
+
+    while IFS= read -r -d '' path; do
+        owned_by_layout "${path##*/}" || rm -rf "$path"
+    done < <(find "$site" -mindepth 1 -maxdepth 1 -print0)
+    cp -R "$root/." "$site/"
+}
+
 main() {
-    local version="" base_url="" branch="" site tool
+    local version="" base_url="" branch="" root="" site tool
 
     while [ $# -gt 0 ]; do
         case "$1" in
         --version) version="${2:-}"; shift 2 || usage ;;
         --base-url) base_url="${2:-}"; shift 2 || usage ;;
         --branch) branch="${2:-}"; shift 2 || usage ;;
+        --root) root="${2:-}"; shift 2 || usage ;;
         *) usage ;;
         esac
     done
@@ -240,7 +289,13 @@ main() {
 
     read_versions "$site/versions.json"
     record_version "$version"
+    if [ -n "$root" ]; then
+        check_root "$root"
+    fi
     build_version "$version" "$base_url" "$site"
+    if [ -n "$root" ]; then
+        place_root "$root" "$site"
+    fi
     write_versions "$site/versions.json"
 
     echo "path=$site" >>"${GITHUB_OUTPUT:-/dev/null}"

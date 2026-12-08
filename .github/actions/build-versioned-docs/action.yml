@@ -11,6 +11,10 @@ description: >-
 #
 # The caller checks out the Hugo site with fetch-depth: 0 and installs Hugo
 # first. The site reads its version from HUGO_PARAMS_VERSIONING_VERSION.
+#
+# With root set, the files of that directory become the site's only files
+# outside versions.json and the version directories, such as a landing page
+# and a 404 page.
 
 inputs:
   version:
@@ -22,6 +26,9 @@ inputs:
   branch:
     description: Branch that holds the published site.
     default: cf-pages
+  root:
+    description: Directory of the checkout whose files make up the site's root. Optional.
+    default: ""
 
 outputs:
   path:
@@ -38,4 +45,5 @@ runs:
         VERSION: ${{ inputs.version }}
         BASE_URL: ${{ inputs.base-url }}
         BRANCH: ${{ inputs.branch }}
-      run: '"$GITHUB_ACTION_PATH/build.sh" --version "$VERSION" --base-url "$BASE_URL" --branch "$BRANCH"'
+        ROOT: ${{ inputs.root }}
+      run: '"$GITHUB_ACTION_PATH/build.sh" --version "$VERSION" --base-url "$BASE_URL" --branch "$BRANCH" ${ROOT:+--root "$ROOT"}'

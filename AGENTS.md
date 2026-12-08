@@ -53,7 +53,8 @@ Versioned docs use mike's layout. Each version has its own directory, such as `n
 - `.github/actions/build-versioned-docs` builds the checkout as one version into a worktree of the site branch. It also rewrites `versions.json`. The newest release listed holds the `latest` alias, and is built a second time into `latest/`.
 - `.github/actions/publish-versioned-docs` commits that worktree and pushes it to the site branch. The workflow runs it only for a push or manual run on `main` or a `v*` tag.
 - Keep both versioned-docs actions free of Watchtower specifics, so other Hugo sites can use them. Pass those as inputs.
-- `scripts/build-preview.sh` (`task preview:build`, then `task preview:serve` on <http://localhost:1314/>) copies `cf-pages` from origin into `public/` and builds this checkout over its `nightly` version. `scripts/` holds local tools only. CI logic belongs in the actions.
+- `site-root/` holds the files at the site's root, outside the version directories. `index.html` redirects to `latest/`. `404.html` sends unversioned paths, such as the older docs' URLs, to the same page in `latest/`. `bimi.svg` is the domain's BIMI logo. `build-versioned-docs` takes the directory as its `root` input and replaces every other root file with it on each publish. These pages are always served from the host root, so their URLs start with `/`.
+- `scripts/build-preview.sh` (`task preview:build`, then `task preview:serve` on <http://localhost:1314/>) copies `cf-pages` from origin into `public/` and builds this checkout over its `nightly` version and its `site-root/` pages. `scripts/` holds local tools only. CI logic belongs in the actions.
 
 ## Theme and layouts
 
@@ -64,6 +65,7 @@ Hugo 0.146+ layout paths use underscore prefixes. Overrides belong here, not und
 - `layouts/_shortcodes/` — site shortcodes
 - `layouts/_partials/` — Hextra overrides (`custom/head-end.html`, `components/page-context-menu.html`, `navbar-title.html`)
 - `layouts/hextra-home.html` — homepage layout (`content/_index.md` sets `layout: hextra-home`)
+- `layouts/404.html` — each version's 404 page, in the site layout
 - `assets/css/custom.css` — Hextra auto-loads this; site is **dark-only** (`params.theme.displayToggle: false`). Do not add a light theme or toggle.
 
 `navbar-title.html` copies Hextra's partial and adds the version selector (`assets/js/version-selector.js`). The selector reuses Hextra's `hextra-language-switcher` and `hextra-language-options` classes, so the theme's `lang.js` drives the menu. Recheck both after a Hextra upgrade.
