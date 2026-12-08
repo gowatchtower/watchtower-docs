@@ -14,7 +14,7 @@ description: >-
 #
 # With root set, the files of that directory become the site's only files
 # outside versions.json and the version directories, such as a landing page
-# and a 404 page.
+# and a 404 page. A 404.html among them replaces the 404.html of every version.
 
 inputs:
   version:
